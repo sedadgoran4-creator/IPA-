@@ -379,10 +379,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install Capacitor dependencies
         run: npm install
@@ -404,8 +404,12 @@ jobs:
       - name: Build unsigned iOS app bundle
         run: |
           cd ios/App
-          xcodebuild clean build \\
-            -project App.xcodeproj \\
+          if [ -d "App.xcworkspace" ]; then
+            TARGET_FLAG="-workspace App.xcworkspace"
+          else
+            TARGET_FLAG="-project App.xcodeproj"
+          fi
+          xcodebuild clean build $TARGET_FLAG \\
             -scheme App \\
             -configuration Release \\
             -sdk iphoneos \\
@@ -442,10 +446,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Java 17
         uses: actions/setup-java@v4

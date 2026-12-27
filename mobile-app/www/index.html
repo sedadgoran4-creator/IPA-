@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Bazdani Asman" />
+  <meta name="theme-color" content="#BAE0F8" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <title>Bazdani Asman</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+      background: #E6F2FA; color: #0F172A; touch-action: none;
+    }
+    #app { position: relative; width: 100%; height: 100%; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hud {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: calc(env(safe-area-inset-top, 12px) + 8px) 16px 8px;
+      display: flex; align-items: center; justify-content: space-between;
+      pointer-events: none; font-variant-numeric: tabular-nums;
+    }
+    .hud-group { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+    .hud button {
+      pointer-events: auto; min-width: 44px; min-height: 44px; padding: 0 12px; border: 0;
+      border-radius: 12px; background: rgba(255,255,255,0.85); color: #0F172A;
+      font-weight: 700; font-size: 13px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .overlay {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      padding: 20px; background: rgba(15,23,42,0.18);
+      -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+    }
+    .card {
+      width: 100%; max-width: 340px; background: rgba(255,255,255,0.96);
+      border-radius: 24px; padding: 24px; text-align: center;
+      box-shadow: 0 20px 40px rgba(15,23,42,0.14);
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; font-weight: 800; }
+    p { margin: 0 0 18px; font-size: 14px; color: #475569; line-height: 1.5; }
+    .modes { display: flex; gap: 8px; margin-bottom: 16px; }
+    .modes button {
+      flex: 1; min-height: 42px; padding: 8px; border: 1px solid #CBD5E1; background: #F8FAFC;
+      border-radius: 12px; font-size: 13px; font-weight: 700; color: #334155;
+    }
+    .modes button.active { background: #0F172A; color: #FFFFFF; border-color: #0F172A; }
+    .primary {
+      width: 100%; min-height: 48px; padding: 12px; border: 0; border-radius: 14px;
+      background: #0F172A; color: #FFFFFF; font-size: 16px; font-weight: 700;
+    }
+    .controls {
+      position: absolute; left: 0; right: 0;
+      bottom: calc(env(safe-area-inset-bottom, 12px) + 14px);
+      padding: 0 18px; display: flex; justify-content: space-between; pointer-events: none;
+    }
+    .ctrl-btn {
+      pointer-events: auto; width: 76px; height: 64px; border-radius: 18px; border: 0;
+      background: rgba(255,255,255,0.76); color: #0F172A; font-size: 26px; font-weight: 700;
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .hidden { display: none !important; }
+    .meta { margin-top: 12px; font-size: 12px; color: #64748B; font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+    <div class="hud">
+      <div class="hud-group">
+        <span id="scoreText">0</span>
+        <span style="opacity:.4">·</span>
+        <span id="bestText">باشترین: 0</span>
+      </div>
+      <div class="hud-group">
+        <button id="muteBtn" aria-label="دەنگ">دەنگ</button>
+        <button id="pauseBtn" aria-label="وەستان">وەستان</button>
+      </div>
+    </div>
+    <div id="touchControls" class="controls hidden">
+      <button id="rightBtn" class="ctrl-btn" aria-label="ڕاست">→</button>
+      <button id="leftBtn" class="ctrl-btn" aria-label="چەپ">←</button>
+    </div>
+    <div id="menuOverlay" class="overlay">
+      <div class="card">
+        <h1 id="overlayTitle">بازدانی ئاسمان</h1>
+        <p id="overlayDesc">یاریەکی خێرا و سووک بۆ ئەندرۆید و ئایفۆن.</p>
+        <div class="modes">
+          <button id="modeJump" class="active">بازدانی ئاسمان</button>
+          <button id="modeReflex">تێستی دەستلێدان</button>
+        </div>
+        <button id="startBtn" class="primary">دەستپێکردن</button>
+        <div class="meta" id="metaText">باشترین خاڵ: 0</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function() {
+      var canvas = document.getElementById('game');
+      var ctx = canvas.getContext('2d');
+      var scoreText = document.getElementById('scoreText');
+      var bestText = document.getElementById('bestText');
+      var menuOverlay = document.getElementById('menuOverlay');
+      var overlayTitle = document.getElementById('overlayTitle');
+      var overlayDesc = document.getElementById('overlayDesc');
+      var startBtn = document.getElementById('startBtn');
+      var muteBtn = document.getElementById('muteBtn');
+      var pauseBtn = document.getElementById('pauseBtn');
+      var metaText = document.getElementById('metaText');
+      var modeJumpBtn = document.getElementById('modeJump');
+      var modeReflexBtn = document.getElementById('modeReflex');
+      var touchControls = document.getElementById('touchControls');
+      var leftBtn = document.getElementById('leftBtn');
+      var rightBtn = document.getElementById('rightBtn');
+
+      function drawRR(x, y, w, h, r) {
+        var rad = Math.min(r, w * 0.5, h * 0.5);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      var W = 390, H = 740, dpr = 1;
+      var mode = 'sky_jump', phase = 'menu';
+      var soundOn = true;
+      var bestSky = Number(localStorage.getItem('ba_best_sky') || 0);
+      var bestRef = Number(localStorage.getItem('ba_best_ref') || 0);
+      var score = 0, stars = 0, camY = 0, maxY = 0;
+      var platforms = [], starItems = [], particles = [];
+      var dir = 0, pointerX = null;
+      var player = { x: 195, y: 480, vx: 0, vy: 0, r: 17 };
+      var target = null, timeLeft = 30, hits = 0, totalMs = 0;
+      var worldTime = 0, lastT = Date.now();
+      var audioCtx = null;
+
+      function beep(f1, f2, dur, type) {
+        if (!soundOn) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          var now = audioCtx.currentTime;
+          var o = audioCtx.createOscillator();
+          var g = audioCtx.createGain();
+          o.type = type || 'triangle';
+          o.frequency.setValueAtTime(f1, now);
+          o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), now + dur);
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now); o.stop(now + dur + 0.02);
+        } catch (e) {}
+      }
+
+      function burst(x, y, color, count) {
+        for (var i = 0; i < count; i++) {
+          var a = Math.random() * Math.PI * 2;
+          var s = 60 + Math.random() * 160;
+          particles.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: 0, max: 0.45, color: color, r: 3 + Math.random() * 3 });
+        }
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth; H = window.innerHeight;
+        canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function updateHud() {
+        var b = mode === 'sky_jump' ? bestSky : bestRef;
+        scoreText.textContent = mode === 'reflex_tap' && phase === 'playing'
+          ? Math.round(score) + ' · ' + Math.ceil(timeLeft) + 'چ'
+          : String(Math.round(score));
+        bestText.textContent = 'باشترین: ' + b;
+        metaText.textContent = 'باشترین خاڵ: ' + b;
+      }
+
+      function spawnAbove(py) {
+        var gap = 64 + Math.random() * 54;
+        var y = py - gap;
+        var w = 84;
+        var x = 20 + Math.random() * Math.max(40, W - w - 40);
+        var r = Math.random();
+        var kind = r < 0.14 ? 'spring' : r < 0.30 ? 'fragile' : r < 0.50 ? 'moving' : 'solid';
+        platforms.push({ x: x, y: y, w: w, h: 14, kind: kind, vx: kind === 'moving' ? (Math.random() < 0.5 ? -95 : 95) : 0, broken: false });
+        if (kind !== 'fragile' && Math.random() < 0.35) starItems.push({ x: x + w/2, y: y - 32, r: 9, got: false });
+        return y;
+      }
+
+      function resetWorld() {
+        score = 0; stars = 0; camY = 0; platforms = []; starItems = []; particles = [];
+        player = { x: W / 2, y: H * 0.68, vx: 0, vy: -685, r: 17 };
+        maxY = player.y;
+        platforms.push({ x: W/2 - 58, y: H * 0.74, w: 116, h: 14, kind: 'solid', vx: 0, broken: false });
+        var hy = H * 0.74;
+        while (hy > -H * 0.5) hy = spawnAbove(hy);
+        timeLeft = 30; hits = 0; totalMs = 0; target = null;
+        updateHud();
+      }
+
+      function spawnTarget() {
+        var r = 34;
+        target = {
+          x: 54 + Math.random() * Math.max(40, W - 108),
+          y: 100 + Math.random() * Math.max(40, H - 200),
+          r: r, t0: worldTime, life: 1.5
+        };
+      }
+
+      function endGame() {
+        phase = 'over';
+        beep(390, 230, 0.25, 'sine');
+        touchControls.classList.add('hidden');
+        if (mode === 'sky_jump' && score > bestSky) { bestSky = Math.round(score); localStorage.setItem('ba_best_sky', String(bestSky)); }
+        if (mode === 'reflex_tap' && score > bestRef) { bestRef = Math.round(score); localStorage.setItem('ba_best_ref', String(bestRef)); }
+        overlayTitle.textContent = 'یاری تەواو بوو';
+        overlayDesc.textContent = mode === 'reflex_tap' && hits > 0
+          ? 'خاڵ: ' + Math.round(score) + ' · تێکڕای کاردانەوە: ' + Math.round(totalMs / hits) + ' ms'
+          : 'خاڵی بەدەستهاتوو: ' + Math.round(score) + ' · ئەستێرە: ' + stars;
+        startBtn.textContent = 'دووبارە';
+        menuOverlay.classList.remove('hidden');
+        updateHud();
+      }
+
+      modeJumpBtn.onclick = function() { mode = 'sky_jump'; modeJumpBtn.classList.add('active'); modeReflexBtn.classList.remove('active'); resetWorld(); };
+      modeReflexBtn.onclick = function() { mode = 'reflex_tap'; modeReflexBtn.classList.add('active'); modeJumpBtn.classList.remove('active'); resetWorld(); };
+      muteBtn.onclick = function() { soundOn = !soundOn; muteBtn.textContent = soundOn ? 'دەنگ' : 'بێدەنگ'; };
+      pauseBtn.onclick = function() {
+        if (phase === 'playing') { phase = 'paused'; pauseBtn.textContent = 'بەردەوام'; }
+        else if (phase === 'paused') { phase = 'playing'; pauseBtn.textContent = 'وەستان'; lastT = Date.now(); }
+      };
+      startBtn.onclick = function() {
+        resetWorld(); phase = 'playing'; menuOverlay.classList.add('hidden'); lastT = Date.now();
+        if (mode === 'sky_jump') { touchControls.classList.remove('hidden'); beep(270, 520, 0.12); }
+        else { touchControls.classList.add('hidden'); spawnTarget(); }
+      };
+
+      function bindDir(el, d) {
+        var on = function(e) { e.preventDefault(); dir = d; pointerX = null; };
+        var off = function() { if (dir === d) dir = 0; };
+        el.addEventListener('touchstart', on, { passive: false });
+        el.addEventListener('touchend', off);
+        el.addEventListener('touchcancel', off);
+        el.addEventListener('mousedown', on);
+        el.addEventListener('mouseup', off);
+        el.addEventListener('mouseleave', off);
+      }
+      bindDir(leftBtn, -1); bindDir(rightBtn, 1);
+
+      function handleTap(clientX, clientY) {
+        var rect = canvas.getBoundingClientRect();
+        var x = clientX - rect.left, y = clientY - rect.top;
+        if (phase !== 'playing') return;
+        if (mode === 'reflex_tap' && target) {
+          if (Math.hypot(x - target.x, y - target.y) <= target.r + 16) {
+            var ms = Math.max(80, Math.round((worldTime - target.t0) * 1000));
+            hits++; totalMs += ms; score += 10 + (ms < 400 ? 10 : 0);
+            burst(target.x, target.y, '#0EA5E9', 10);
+            beep(560, 860, 0.09); spawnTarget(); updateHud();
+          } else { beep(180, 110, 0.12, 'sawtooth'); }
+        } else { pointerX = x; }
+      }
+
+      canvas.addEventListener('touchstart', function(e) {
+        if (e.touches && e.touches[0]) handleTap(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', function(e) {
+        if (mode === 'sky_jump' && phase === 'playing' && e.touches && e.touches[0]) {
+          pointerX = e.touches[0].clientX;
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchend', function() { pointerX = null; });
+      canvas.addEventListener('mousedown', function(e) { handleTap(e.clientX, e.clientY); });
+      canvas.addEventListener('mousemove', function(e) {
+        if (mode === 'sky_jump' && phase === 'playing' && pointerX !== null) pointerX = e.clientX;
+      });
+      canvas.addEventListener('mouseup', function() { pointerX = null; });
+
+      window.addEventListener('keydown', function(e) {
+        if (e.key === 'ArrowLeft' || e.key === 'a') dir = -1;
+        if (e.key === 'ArrowRight' || e.key === 'd') dir = 1;
+      });
+      window.addEventListener('keyup', function(e) {
+        if ((e.key === 'ArrowLeft' || e.key === 'a') && dir === -1) dir = 0;
+        if ((e.key === 'ArrowRight' || e.key === 'd') && dir === 1) dir = 0;
+      });
+
+      resetWorld();
+      function loop() {
+        var now = Date.now();
+        var dt = Math.min((now - lastT) / 1000, 0.05); lastT = now; worldTime += dt;
+        for (var pi = particles.length - 1; pi >= 0; pi--) {
+          var pt = particles[pi];
+          pt.life += dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 360 * dt;
+          if (pt.life >= pt.max) particles.splice(pi, 1);
+        }
+        if (phase === 'playing') {
+          if (mode === 'reflex_tap') {
+            timeLeft -= dt;
+            if (timeLeft <= 0) { timeLeft = 0; endGame(); }
+            else if (target && worldTime - target.t0 >= target.life) spawnTarget();
+          } else {
+            var tvx = dir * 375;
+            if (dir === 0 && pointerX !== null) tvx = Math.max(-420, Math.min(420, (pointerX - player.x) * 7));
+            player.vx += (tvx - player.vx) * Math.min(1, dt * 14);
+            var prevY = player.y;
+            player.x += player.vx * dt; player.vy += 1440 * dt; player.y += player.vy * dt;
+            if (player.x < -17) player.x = W + 17;
+            if (player.x > W + 17) player.x = -17;
+            for (var i = 0; i < platforms.length; i++) {
+              var pl = platforms[i];
+              if (pl.kind === 'moving' && !pl.broken) {
+                pl.x += pl.vx * dt;
+                if (pl.x < 8) { pl.x = 8; pl.vx = Math.abs(pl.vx); }
+                if (pl.x + pl.w > W - 8) { pl.x = W - 8 - pl.w; pl.vx = -Math.abs(pl.vx); }
+              }
+            }
+            if (player.vy > 0) {
+              for (var j = 0; j < platforms.length; j++) {
+                var p = platforms[j];
+                if (p.broken) continue;
+                if (player.x + 12 > p.x && player.x - 12 < p.x + p.w && prevY + 17 <= p.y + 10 && player.y + 17 >= p.y) {
+                  player.y = p.y - 17;
+                  if (p.kind === 'spring') {
+                    player.vy = -1040; burst(player.x, p.y, '#10B981', 10); beep(320, 960, 0.2);
+                  } else {
+                    player.vy = -685;
+                    if (p.kind === 'fragile') { p.broken = true; burst(player.x, p.y, '#FB7185', 8); beep(190, 80, 0.1, 'sawtooth'); }
+                    else beep(270, 510, 0.1);
+                  }
+                  break;
+                }
+              }
+            }
+            for (var k = 0; k < starItems.length; k++) {
+              var st = starItems[k];
+              if (!st.got && Math.hypot(player.x - st.x, player.y - st.y) < 32) {
+                st.got = true; stars++; score += 15; burst(st.x, st.y, '#F59E0B', 9); beep(620, 1020, 0.12);
+              }
+            }
+            if (player.y < maxY) { maxY = player.y; score = Math.max(score, Math.round((H * 0.74 - maxY) / 10) + stars * 15); }
+            if (maxY - H * 0.42 < camY) camY += ((maxY - H * 0.42) - camY) * Math.min(1, dt * 10);
+            var minY = Infinity;
+            for (var m = 0; m < platforms.length; m++) if (platforms[m].y < minY) minY = platforms[m].y;
+            while (minY > camY - H * 0.5) minY = spawnAbove(minY);
+            platforms = platforms.filter(function(x) { return x.y < camY + H + 80; });
+            starItems = starItems.filter(function(x) { return !x.got && x.y < camY + H + 60; });
+            if (player.y - camY > H + 44) endGame();
+          }
+          updateHud();
+        }
+
+        var g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#BAE0F8'); g.addColorStop(1, '#EFF7FC');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+        if (mode === 'reflex_tap') {
+          if (target) {
+            var prog = Math.max(0, 1 - (worldTime - target.t0) / target.life);
+            ctx.strokeStyle = '#0284C7'; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(target.x, target.y, target.r + 8, -Math.PI/2, -Math.PI/2 + Math.PI*2*prog); ctx.stroke();
+            ctx.fillStyle = '#0EA5E9'; ctx.beginPath(); ctx.arc(target.x, target.y, target.r, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#FFF'; ctx.beginPath(); ctx.arc(target.x, target.y, target.r*0.5, 0, Math.PI*2); ctx.fill();
+          }
+        } else {
+          for (var d = 0; d < platforms.length; d++) {
+            var pf = platforms[d];
+            if (pf.broken) continue;
+            var py = pf.y - camY;
+            ctx.fillStyle = pf.kind === 'moving' ? '#0EA5E9' : pf.kind === 'fragile' ? '#FB7185' : '#FFFFFF';
+            drawRR(pf.x, py, pf.w, pf.h, 7); ctx.fill();
+            if (pf.kind === 'spring') {
+              ctx.fillStyle = '#10B981'; drawRR(pf.x + 18, py - 6, pf.w - 36, 8, 4); ctx.fill();
+            }
+          }
+          for (var s = 0; s < starItems.length; s++) {
+            var sr = starItems[s];
+            if (sr.got) continue;
+            ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.arc(sr.x, sr.y - camY, sr.r, 0, Math.PI*2); ctx.fill();
+          }
+          var bpY = player.y - camY;
+          ctx.fillStyle = '#0F172A'; ctx.beginPath(); ctx.arc(player.x, bpY, 17, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#F8FAFC'; ctx.beginPath(); ctx.ellipse(player.x, bpY + 4, 11, 9, 0, 0, Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#F59E0B'; ctx.beginPath(); ctx.moveTo(player.x-4, bpY); ctx.lineTo(player.x+4, bpY); ctx.lineTo(player.x, bpY+6); ctx.closePath(); ctx.fill();
+        }
+        for (var q = 0; q < particles.length; q++) {
+          var pc = particles[q];
+          ctx.globalAlpha = Math.max(0, 1 - pc.life / pc.max);
+          ctx.fillStyle = pc.color;
+          ctx.beginPath(); ctx.arc(pc.x, mode === 'sky_jump' ? pc.y - camY : pc.y, pc.r, 0, Math.PI*2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "appId": "com.kurdish.testgame",
+  "appName": "Bazdani Asman",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "preferredContentMode": "mobile"
+  }
+}

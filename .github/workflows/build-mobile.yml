@@ -13,36 +13,39 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
-      - name: Install dependencies and build web game
-        run: |
-          npm install
-          npm run build
+      - name: Install Capacitor dependencies
+        working-directory: mobile-app
+        run: npm install
 
-      - name: Configure Capacitor iOS
+      - name: Generate and sync iOS project
+        working-directory: mobile-app
         run: |
-          npm install --no-save @capacitor/core@^6.1.0 @capacitor/cli@^6.1.0 @capacitor/ios@^6.1.0
-          node -e "require('fs').writeFileSync('capacitor.config.json', JSON.stringify({ appId: 'com.kurdish.testgame', appName: 'Bazdani Asman', webDir: 'dist', ios: { contentInset: 'never', scrollEnabled: false, preferredContentMode: 'mobile' } }, null, 2))"
           rm -rf ios
           npx cap add ios
           npx cap sync ios
 
       - name: Embed App Icon into Xcode AppIcon set
+        working-directory: mobile-app
         run: |
           ICON_DIR="ios/App/App/Assets.xcassets/AppIcon.appiconset"
-          if [ -f "public/pwa-512x512.png" ] && [ -d "$ICON_DIR" ]; then
-            sips -z 1024 1024 public/pwa-512x512.png --out "$ICON_DIR/AppIcon-512@2x.png"
+          if [ -f "www/pwa-512x512.png" ] && [ -d "$ICON_DIR" ]; then
+            sips -z 1024 1024 www/pwa-512x512.png --out "$ICON_DIR/AppIcon-512@2x.png"
           fi
 
       - name: Build unsigned iOS app bundle
+        working-directory: mobile-app/ios/App
         run: |
-          cd ios/App
-          xcodebuild clean build \
-            -project App.xcodeproj \
+          if [ -d "App.xcworkspace" ]; then
+            TARGET_FLAG="-workspace App.xcworkspace"
+          else
+            TARGET_FLAG="-project App.xcodeproj"
+          fi
+          xcodebuild clean build $TARGET_FLAG \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
@@ -57,6 +60,7 @@ jobs:
             CONFIGURATION_BUILD_DIR="$PWD/build"
 
       - name: Package clean ESign-ready IPA
+        working-directory: mobile-app
         run: |
           rm -rf Payload Bazdani-Asman-unsigned.ipa
           mkdir -p Payload
@@ -70,7 +74,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: iPhone-ESign-IPA
-          path: Bazdani-Asman-unsigned.ipa
+          path: mobile-app/Bazdani-Asman-unsigned.ipa
 
   build-android-apk:
     runs-on: ubuntu-latest
@@ -79,10 +83,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 20
+      - name: Setup Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Setup Java 17
         uses: actions/setup-java@v4
@@ -90,24 +94,22 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install dependencies and build web game
-        run: |
-          npm install
-          npm run build
+      - name: Install Capacitor dependencies
+        working-directory: mobile-app
+        run: npm install
 
-      - name: Configure Capacitor Android
+      - name: Generate and sync Android project
+        working-directory: mobile-app
         run: |
-          npm install --no-save @capacitor/core@^6.1.0 @capacitor/cli@^6.1.0 @capacitor/android@^6.1.0
-          node -e "require('fs').writeFileSync('capacitor.config.json', JSON.stringify({ appId: 'com.kurdish.testgame', appName: 'Bazdani Asman', webDir: 'dist' }, null, 2))"
           rm -rf android
           npx cap add android
           npx cap sync android
 
       - name: Build installable Android APK
+        working-directory: mobile-app/android
         run: |
-          cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk ../Bazdani-Asman.apk
           ls -lh ../Bazdani-Asman.apk
 
@@ -115,4 +117,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Android-APK
-          path: Bazdani-Asman.apk
+          path: mobile-app/Bazdani-Asman.apk
