@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>FullScreen</key>
+      <true/>
+      <key>Icon</key>
+      <data>
+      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
+      jq4Nh1SCAAAAAABJRU5ErkJggg==
+      </data>
+      <key>IgnoreManifestScope</key>
+      <false/>
+      <key>IsRemovable</key>
+      <true/>
+      <key>Label</key>
+      <string>Bazdani Asman</string>
+      <key>PayloadDescription</key>
+      <string>Installs Bazdani Asman full-screen on iPhone without Safari UI.</string>
+      <key>PayloadDisplayName</key>
+      <string>Bazdani Asman</string>
+      <key>PayloadIdentifier</key>
+      <string>com.kurdish.testgame.webclip</string>
+      <key>PayloadType</key>
+      <string>com.apple.webClip.managed</string>
+      <key>PayloadUUID</key>
+      <string>88EEAC44-E889-4A8A-BD00-F3385AC8B5CF</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>Precomposed</key>
+      <true/>
+      <key>URL</key>
+      <string>https://ais-pre-ctclccrwnpldmrf74yzy4p-475744108866.europe-west3.run.app</string>
+    </dict>
+  </array>
+  <key>PayloadDescription</key>
+  <string>Full-screen iPhone launcher for Bazdani Asman (no Safari toolbar).</string>
+  <key>PayloadDisplayName</key>
+  <string>Bazdani Asman</string>
+  <key>PayloadIdentifier</key>
+  <string>com.kurdish.testgame.profile</string>
+  <key>PayloadOrganization</key>
+  <string>Bazdani Asman</string>
+  <key>PayloadRemovalDisallowed</key>
+  <false/>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>37F385F4-40BA-4AD0-867A-BCA5F4F22CA0</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0EA5E9"/>
+      <stop offset="60%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+    <linearGradient id="starGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#skyGrad)"/>
+  <path d="M128 360C102 360 80 338 80 312C80 288 97 268 120 264C128 232 157 208 192 208C215 208 235 218 249 234C257 230 266 228 276 228C304 228 328 248 334 275C342 272 351 270 360 270C395 270 424 299 424 334C424 348 418 360 408 360H128Z" fill="#FFFFFF" fill-opacity="0.92"/>
+  <rect x="172" y="344" width="168" height="22" rx="11" fill="#10B981"/>
+  <path d="M256 128L304 278L256 248L208 278L256 128Z" fill="#0F172A"/>
+  <path d="M256 128L256 248L208 278L256 128Z" fill="#334155"/>
+  <circle cx="358" cy="144" r="34" fill="url(#starGrad)"/>
+</svg>

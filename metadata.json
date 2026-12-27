@@ -1,0 +1,6 @@
+{
+  "name": "Bazdani Asman — iOS Test Game",
+  "description": "یاریەکی تێستی iOS و ئامرازی ئامادەکردنی پرۆژەی IPA بە زمانی کوردی سۆرانی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
