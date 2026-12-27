@@ -401,7 +401,7 @@ jobs:
             sips -z 1024 1024 www/pwa-512x512.png --out "$ICON_DIR/AppIcon-512@2x.png"
           fi
 
-      - name: Build unsigned iOS app bundle
+      - name: Build unsigned iOS archive
         run: |
           cd ios/App
           if [ -d "App.xcworkspace" ]; then
@@ -409,26 +409,28 @@ jobs:
           else
             TARGET_FLAG="-project App.xcodeproj"
           fi
-          xcodebuild clean build $TARGET_FLAG \\
+          rm -rf "$PWD/App.xcarchive"
+          xcodebuild clean archive $TARGET_FLAG \\
             -scheme App \\
             -configuration Release \\
             -sdk iphoneos \\
             -destination 'generic/platform=iOS' \\
-            PRODUCT_BUNDLE_IDENTIFIER="${bundleId}" \\
-            INFOPLIST_KEY_CFBundleDisplayName="${safeName}" \\
-            MARKETING_VERSION="${safeVer}" \\
-            CURRENT_PROJECT_VERSION="1" \\
+            -archivePath "$PWD/App.xcarchive" \\
             CODE_SIGN_IDENTITY="" \\
             CODE_SIGNING_REQUIRED=NO \\
-            CODE_SIGNING_ALLOWED=NO \\
-            CONFIGURATION_BUILD_DIR="$PWD/build"
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Package clean ESign-ready IPA
         run: |
           rm -rf Payload "${ipaFile}"
           mkdir -p Payload
-          cp -R ios/App/build/App.app Payload/App.app
-          rm -rf Payload/App.app/_CodeSignature Payload/App.app/embedded.mobileprovision
+          cp -R ios/App/App.xcarchive/Products/Applications/App.app Payload/App.app
+          PLIST="Payload/App.app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName '${safeName}'" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string '${safeName}'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString '${safeVer}'" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion '1'" "$PLIST" || true
+          find Payload/App.app -name "_CodeSignature" -type d -exec rm -rf {} +
+          rm -f Payload/App.app/embedded.mobileprovision
           chmod +x Payload/App.app/App
           zip -qry "${ipaFile}" Payload
           ls -lh "${ipaFile}"

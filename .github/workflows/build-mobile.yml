@@ -37,7 +37,7 @@ jobs:
             sips -z 1024 1024 www/pwa-512x512.png --out "$ICON_DIR/AppIcon-512@2x.png"
           fi
 
-      - name: Build unsigned iOS app bundle
+      - name: Build unsigned iOS archive
         working-directory: mobile-app/ios/App
         run: |
           if [ -d "App.xcworkspace" ]; then
@@ -45,28 +45,41 @@ jobs:
           else
             TARGET_FLAG="-project App.xcodeproj"
           fi
-          xcodebuild clean build $TARGET_FLAG \
+          rm -rf "$PWD/App.xcarchive"
+          xcodebuild clean archive $TARGET_FLAG \
             -scheme App \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
-            PRODUCT_BUNDLE_IDENTIFIER="com.kurdish.testgame" \
-            INFOPLIST_KEY_CFBundleDisplayName="Bazdani Asman" \
-            MARKETING_VERSION="1.0.0" \
-            CURRENT_PROJECT_VERSION="1" \
+            -archivePath "$PWD/App.xcarchive" \
             CODE_SIGN_IDENTITY="" \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            CONFIGURATION_BUILD_DIR="$PWD/build"
+            CODE_SIGNING_ALLOWED=NO
 
       - name: Package clean ESign-ready IPA
         working-directory: mobile-app
         run: |
           rm -rf Payload Bazdani-Asman-unsigned.ipa
           mkdir -p Payload
-          cp -R ios/App/build/App.app Payload/App.app
-          rm -rf Payload/App.app/_CodeSignature Payload/App.app/embedded.mobileprovision
+          cp -R ios/App/App.xcarchive/Products/Applications/App.app Payload/App.app
+          PLIST="Payload/App.app/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName 'Bazdani Asman'" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :CFBundleDisplayName string 'Bazdani Asman'" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString '1.0.0'" "$PLIST" || true
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion '1'" "$PLIST" || true
+          find Payload/App.app -name "_CodeSignature" -type d -exec rm -rf {} +
+          rm -f Payload/App.app/embedded.mobileprovision
           chmod +x Payload/App.app/App
+          echo "=== Verifying App Binary ==="
+          file Payload/App.app/App
+          echo "=== App Bundle ID ==="
+          /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$PLIST"
+          echo "=== Embedded Frameworks ==="
+          ls -la Payload/App.app/Frameworks || true
+          for fw in Payload/App.app/Frameworks/*.framework; do
+            if [ -f "$fw/Info.plist" ]; then
+              echo "$fw => $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$fw/Info.plist")"
+            fi
+          done
           zip -qry Bazdani-Asman-unsigned.ipa Payload
           ls -lh Bazdani-Asman-unsigned.ipa
 
